@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Plata Aeromet — SADL</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a1828;--card:rgba(255,255,255,0.05);--border2:rgba(255,255,255,0.08);
+    --blue:#7ab4ff;--dim:rgba(180,210,255,0.45);--dim2:rgba(180,210,255,0.25);
+    --white:#e8f0ff;--green:#3ad68a;--orange:#ffb060;--rain:#60c0ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--white);width:100vw;min-height:100vh;overflow-x:hidden;}
+  body{padding:16px;max-width:480px;margin:0 auto;}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+  .loc{font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-bottom:3px;}
+  .city{font-size:18px;font-weight:600;}
+  .clock-wrap{text-align:right;}
+  .clock{font-family:'DM Mono',monospace;font-size:26px;color:var(--white);letter-spacing:1px;}
+  .dateline{font-size:9px;color:var(--dim);margin-top:2px;}
+  .divider{height:1px;background:var(--border2);margin:12px 0;}
+  .main-row{display:flex;align-items:center;gap:14px;margin-bottom:12px;}
+  .temp-big{font-size:52px;font-weight:300;line-height:1;letter-spacing:-1px;}
+  .temp-big sup{font-size:20px;opacity:.6;vertical-align:super;}
+  .cond-col{flex:1;}
+  .weather-icon{width:54px;height:54px;margin-bottom:4px;}
+  .cond-txt{font-size:13px;color:var(--blue);font-weight:500;}
+  .maxmin{font-size:10px;color:var(--dim);margin-top:3px;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px;}
+  .stat{background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:8px 6px 7px;text-align:center;}
+  .stat-lbl{font-size:7px;letter-spacing:1.5px;color:var(--dim2);text-transform:uppercase;margin-bottom:4px;}
+  .stat-val{font-size:14px;font-weight:600;}
+  .section-title{font-size:8px;letter-spacing:2px;color:var(--dim2);text-transform:uppercase;margin-bottom:7px;}
+  .hours-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none;}
+  .hours-scroll::-webkit-scrollbar{display:none;}
+  .hour-card{flex:0 0 54px;background:var(--card);border:1px solid var(--border2);border-radius:9px;padding:7px 4px;text-align:center;}
+  .hour-card.now{background:rgba(74,140,255,0.18);border-color:rgba(74,140,255,0.4);}
+  .hc-time{font-size:9px;color:var(--dim);margin-bottom:2px;}
+  .hc-icon{width:30px;height:30px;margin:2px auto;display:block;}
+  .hc-temp{font-size:13px;font-weight:600;margin-top:2px;}
+  .hc-rain{font-size:8px;color:var(--rain);margin-top:1px;}
+  .fc-row{display:flex;gap:5px;margin-bottom:14px;}
+  .fc-day{flex:1;background:var(--card);border:1px solid var(--border2);border-radius:9px;padding:7px 3px;text-align:center;}
+  .fc-dow{font-size:8px;color:var(--dim);margin-bottom:2px;text-transform:uppercase;}
+  .fc-icon{width:30px;height:30px;margin:2px auto;display:block;}
+  .fc-temps{font-size:11px;font-weight:600;margin-top:2px;}
+  .fc-temps span{font-weight:300;color:var(--dim);}
+  .fc-rain{font-size:8px;color:var(--rain);margin-top:2px;}
+  .footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;}
+  .upd{font-size:8px;color:var(--dim2);display:flex;align-items:center;gap:5px;}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .btns{display:flex;gap:6px;flex-wrap:wrap;}
+  .btn{font-family:'DM Sans',sans-serif;font-size:9px;padding:5px 11px;border-radius:6px;cursor:pointer;border:1px solid rgba(74,140,255,.3);background:rgba(74,140,255,.14);color:var(--blue);text-decoration:none;display:inline-block;transition:background .2s;}
+  .btn:hover{background:rgba(74,140,255,.28);}
+  .btn-smn{border-color:rgba(255,176,96,.3);background:rgba(255,176,96,.1);color:var(--orange);}
+  .btn-smn:hover{background:rgba(255,176,96,.22);}
+  .btn-fr24{border-color:rgba(255,80,80,.25);background:rgba(255,80,80,.08);color:#ff8080;}
+  .btn-fr24:hover{background:rgba(255,80,80,.18);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="loc">Argentina · Buenos Aires · FIR Ezeiza</div>
+    <div class="city">La Plata — SADL / LPG</div>
+  </div>
+  <div class="clock-wrap">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="dateline" id="dateline">---</div>
+  </div>
+</div>
+<div class="divider"></div>
+
+<div class="main-row">
+  <div class="temp-big" id="temp-big">--<sup>°C</sup></div>
+  <div class="cond-col">
+    <img class="weather-icon" id="main-icon" src="" alt="">
+    <div class="cond-txt" id="cond-txt">Cargando...</div>
+    <div class="maxmin" id="maxmin">Max: -- · Min: --</div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-lbl">Viento</div><div class="stat-val" id="s-wind">--</div></div>
+  <div class="stat"><div class="stat-lbl">Visib.</div><div class="stat-val" id="s-vis">--</div></div>
+  <div class="stat"><div class="stat-lbl">QNH</div><div class="stat-val" id="s-qnh">--</div></div>
+  <div class="stat"><div class="stat-lbl">Lluvia</div><div class="stat-val" id="s-rain">--%</div></div>
+</div>
+
+<div class="section-title">Próximas 12 horas</div>
+<div class="hours-scroll" id="hours-row"></div>
+
+<div class="section-title">Pronóstico 5 días</div>
+<div class="fc-row" id="fc-row"></div>
+
+<div class="footer">
+  <div class="upd"><span class="dot"></span><span id="upd-time">Actualizando...</span></div>
+  <div class="btns">
+    <button class="btn" onclick="fetchAll()">↻ Actualizar</button>
+    <a class="btn btn-fr24" href="https://www.flightradar24.com/data/airports/lpg/weather" target="_blank">METAR ↗</a>
+    <a class="btn btn-smn" href="https://www.smn.gob.ar/aeromet" target="_blank">SMN ↗</a>
+  </div>
+</div>
+
+<script>
+const DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MONTHS=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const DAYS_S=['DOM','LUN','MAR','MIE','JUE','VIE','SAB'];
+function pad(x){return String(x).padStart(2,'0');}
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
+  document.getElementById('dateline').textContent=DAYS[n.getDay()]+', '+n.getDate()+' '+MONTHS[n.getMonth()]+' '+n.getFullYear();
+}
+setInterval(tick,1000);tick();
+function iconUrl(code,day=true){
+  const c=Number(code),d=day;
+  if(c===0)  return d?'https://openweathermap.org/img/wn/01d@2x.png':'https://openweathermap.org/img/wn/01n@2x.png';
+  if(c===1)  return d?'https://openweathermap.org/img/wn/02d@2x.png':'https://openweathermap.org/img/wn/02n@2x.png';
+  if(c===2)  return d?'https://openweathermap.org/img/wn/03d@2x.png':'https://openweathermap.org/img/wn/03n@2x.png';
+  if(c===3)  return 'https://openweathermap.org/img/wn/04d@2x.png';
+  if(c===45||c===48) return 'https://openweathermap.org/img/wn/50d@2x.png';
+  if(c>=51&&c<=55)   return 'https://openweathermap.org/img/wn/09d@2x.png';
+  if(c>=61&&c<=65)   return d?'https://openweathermap.org/img/wn/10d@2x.png':'https://openweathermap.org/img/wn/10n@2x.png';
+  if(c>=71&&c<=75)   return 'https://openweathermap.org/img/wn/13d@2x.png';
+  if(c>=80&&c<=82)   return 'https://openweathermap.org/img/wn/09d@2x.png';
+  if(c>=95)          return 'https://openweathermap.org/img/wn/11d@2x.png';
+  return 'https://openweathermap.org/img/wn/03d@2x.png';
+}
+function condText(code){
+  const m={0:'Cielo despejado',1:'Mayormente despejado',2:'Parcialmente nublado',3:'Nublado',
+    45:'Niebla',48:'Niebla c/escarcha',51:'Llovizna leve',53:'Llovizna',55:'Llovizna intensa',
+    61:'Lluvia leve',63:'Lluvia moderada',65:'Lluvia intensa',71:'Nieve leve',73:'Nevada',
+    75:'Nevada intensa',80:'Chaparrones',81:'Chaparrones mod.',82:'Chaparrones fuertes',
+    95:'Tormenta',96:'Tormenta c/granizo',99:'Tormenta fuerte'};
+  return m[Number(code)]||'Variable';
+}
+function isDayH(h){return h>=7&&h<=19;}
+async function fetchAll(){
+  const url='https://api.open-meteo.com/v1/forecast?latitude=-34.9205&longitude=-57.9536'
+    +'&current=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,surface_pressure'
+    +'&hourly=temperature_2m,weather_code,precipitation_probability'
+    +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
+    +'&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=6';
+  const r=await fetch(url);
+  const d=await r.json();
+  const now=new Date();
+  const c=d.current;
+  const dayNow=isDayH(now.getHours());
+  document.getElementById('temp-big').innerHTML=Math.round(c.temperature_2m)+'<sup>°C</sup>';
+  document.getElementById('cond-txt').textContent=condText(c.weather_code);
+  document.getElementById('main-icon').src=iconUrl(c.weather_code,dayNow);
+  document.getElementById('s-rain').textContent=(c.precipitation_probability||0)+'%';
+  document.getElementById('maxmin').textContent='Max: '+Math.round(d.daily.temperature_2m_max[0])+'°  ·  Min: '+Math.round(d.daily.temperature_2m_min[0])+'°';
+  document.getElementById('s-wind').textContent=Math.round(c.wind_speed_10m/1.852)+' kt';
+  document.getElementById('s-qnh').textContent=Math.round(c.surface_pressure);
+  const vis=(c.weather_code<=2)?'+10 km':(c.weather_code===3)?'8 km':(c.weather_code>=45&&c.weather_code<=48)?'<1 km':'9 km';
+  document.getElementById('s-vis').textContent=vis;
+  const hoursDiv=document.getElementById('hours-row');
+  hoursDiv.innerHTML='';
+  let si=0;
+  for(let i=0;i<d.hourly.time.length;i++){if(new Date(d.hourly.time[i])>=now){si=i;break;}}
+  for(let i=si;i<si+13&&i<d.hourly.time.length;i++){
+    const t=new Date(d.hourly.time[i]);
+    const hh=t.getHours(),isNow=(i===si);
+    const card=document.createElement('div');
+    card.className='hour-card'+(isNow?' now':'');
+    card.innerHTML=`<div class="hc-time">${isNow?'Ahora':pad(hh)+':00'}</div>`
+      +`<img class="hc-icon" src="${iconUrl(d.hourly.weather_code[i],isDayH(hh))}" alt="">`
+      +`<div class="hc-temp">${Math.round(d.hourly.temperature_2m[i])}°</div>`
+      +`<div class="hc-rain">${d.hourly.precipitation_probability[i]||0}%</div>`;
+    hoursDiv.appendChild(card);
+  }
+  const fcDiv=document.getElementById('fc-row');
+  fcDiv.innerHTML='';
+  for(let i=1;i<=5;i++){
+    const date=new Date(d.daily.time[i]+'T12:00:00');
+    const card=document.createElement('div');
+    card.className='fc-day';
+    card.innerHTML=`<div class="fc-dow">${DAYS_S[date.getDay()]}</div>`
+      +`<img class="fc-icon" src="${iconUrl(d.daily.weather_code[i],true)}" alt="">`
+      +`<div class="fc-temps">${Math.round(d.daily.temperature_2m_max[i])}°<span>/${Math.round(d.daily.temperature_2m_min[i])}°</span></div>`
+      +`<div class="fc-rain">${d.daily.precipitation_probability_max[i]||0}%</div>`;
+    fcDiv.appendChild(card);
+  }
+  document.getElementById('upd-time').textContent='Act. '+pad(now.getHours())+':'+pad(now.getMinutes());
+}
+fetchAll();
+setInterval(fetchAll,30*60*1000);
+</script>
+</body>
+</html>
